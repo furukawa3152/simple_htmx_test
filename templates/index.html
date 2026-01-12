@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Chat</title>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a2e; color: #eee; margin: 0; min-height: 100vh; display: flex; justify-content: center; padding: 20px; }
+        .container { width: 100%; max-width: 700px; }
+        h1 { text-align: center; color: #8b5cf6; margin-bottom: 20px; }
+        #chat { background: #16213e; border-radius: 16px; height: 500px; overflow-y: auto; padding: 20px; margin-bottom: 16px; }
+        .msg { padding: 12px 16px; border-radius: 12px; margin-bottom: 12px; max-width: 80%; line-height: 1.6; }
+        .msg p { margin: 0 0 10px; }
+        .msg p:last-child { margin-bottom: 0; }
+        .msg pre { background: #0d1117; border-radius: 8px; padding: 12px; overflow-x: auto; margin: 10px 0; }
+        .msg code { font-family: 'Fira Code', monospace; font-size: 14px; }
+        .msg :not(pre) > code { background: #0d1117; padding: 2px 6px; border-radius: 4px; }
+        .user { background: #8b5cf6; margin-left: auto; }
+        .assistant { background: #0f3460; }
+        form { display: flex; gap: 10px; }
+        input[type="text"] { flex: 1; padding: 14px 18px; border: none; border-radius: 12px; background: #16213e; color: #eee; font-size: 16px; outline: none; }
+        input[type="text"]:focus { box-shadow: 0 0 0 2px #8b5cf6; }
+        button { padding: 14px 24px; border: none; border-radius: 12px; font-size: 16px; cursor: pointer; transition: transform 0.1s; }
+        button:hover { transform: scale(1.02); }
+        button[type="submit"] { background: #8b5cf6; color: white; }
+        #clear-btn { background: #e94560; color: white; }
+        #chat::-webkit-scrollbar { width: 8px; }
+        #chat::-webkit-scrollbar-thumb { background: #8b5cf6; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💬 AI Chat</h1>
+        <div id="chat"></div>
+        <form hx-post="/chat" hx-target="#chat" hx-swap="beforeend" hx-on::after-request="this.reset(); scrollChat();">
+            <input type="text" name="message" placeholder="メッセージを入力..." required autocomplete="off">
+            <button type="submit">送信</button>
+            <button type="button" id="clear-btn" hx-post="/clear" hx-target="#chat" hx-swap="innerHTML">クリア</button>
+        </form>
+    </div>
+    <script>
+        function scrollChat() { document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight; }
+        function renderMarkdown(el) {
+            el.innerHTML = marked.parse(el.getAttribute('data-raw'));
+            el.querySelectorAll('pre code').forEach(block => hljs.highlightElement(block));
+        }
+        document.body.addEventListener('htmx:beforeRequest', function(e) {
+            if (e.detail.elt.tagName === 'FORM') {
+                const msg = e.detail.elt.querySelector('input[name="message"]').value;
+                document.getElementById('chat').innerHTML += '<div class="msg user">' + msg + '</div>';
+                scrollChat();
+            }
+        });
+        document.body.addEventListener('htmx:afterSwap', function(e) {
+            document.querySelectorAll('.msg.assistant[data-raw]').forEach(renderMarkdown);
+            scrollChat();
+        });
+    </script>
+</body>
+</html>
